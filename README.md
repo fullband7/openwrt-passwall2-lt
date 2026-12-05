@@ -8,7 +8,6 @@ The main goal of this version is to make it suitable and performant for routers 
 The overall codebase is roughly **20% smaller** than the official version, mainly because entire unused subsystems were removed rather than trimmed.
 
 - **Removed the Server Side** Completely from Back-End and Front-End
-- **Removed the Node Subscribe feature** (`subscribe.lua`, ~2,100 lines). This was the auto-updating subscription URL system that periodically downloaded node lists from remote servers over `curl`. It has been removed entirely, along with its settings pages.
 - **Removed GeoIP/GeoSite `.dat` file management** (rule downloading, conversion, and related settings pages, ~550 lines). The app no longer downloads or converts geo-data files. Manual routing rules (the Shunt Rule table) are fully preserved and unaffected. Only the old automatic geo-database pipeline is gone.
 - **Removed the built-in "check for updates" / self-update mechanism** (~350 lines of dead code in the core API module). This code checked GitHub for new binary releases and downloaded them; it was already unreachable from the UI and has now been fully deleted.
 - **Reduced curl dependency.** With subscriptions and geo-data downloads removed, the project no longer needs the `curl` package for its core functionality (a few optional, user-triggered features such as node connectivity testing still use it).
