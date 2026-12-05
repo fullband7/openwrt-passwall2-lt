@@ -13,6 +13,7 @@ The overall codebase is roughly **20% smaller** than the official version, mainl
 - **Reduced curl dependency.** With subscriptions and geo-data downloads removed, the project no longer needs the `curl` package for its core functionality (a few optional, user-triggered features such as node connectivity testing still use it).
 - **Core API module (`api.lua`) is about 30% smaller** (1,431 → ~996 lines) after removing the above dead code paths.
 - Redesigned the Node Tables
+- Redesigned the Node Subscribe
 - Added a Built-in Modal Overlay
   
 ## 2. Performance (fewer repeated operations, lower memory use)
