@@ -1,224 +1,75 @@
-# PassWall2
+# PassWall2 LT
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![OpenWrt](https://img.shields.io/badge/OpenWrt-21.02%2B-blue)](https://openwrt.org/)
-[![LuCI](https://img.shields.io/badge/LuCI-17.01%2B-green)](https://github.com/openwrt/luci)
+This is a modified version of Passwall2 with changes including lightweight and faster code execution.
+The main goal of this version is to make it suitable and performant for routers with Limited Flash Storage. the modifications include a noticeable reduction in the unnecessary dependencies as well as optimizations in the Lua codes.
 
-PassWall2 is a powerful LuCI web interface application for OpenWrt that provides advanced proxy functionality. It's a comprehensive solution for network traffic management, proxy services, and access control on OpenWrt-based routers.
+## What's different
 
-## 🛠️ Installation
+**Automatic subscription updates.** On the Node Subscribe page you can set an interval in hours (1 to 720) and subscriptions update on their own. If a download fails or the data is invalid, your existing nodes are kept. A dead subscription link won't wipe your node list anymore.
 
-### ⚠️ Pre-installation
+**GeoData handling.** Rule Manage has a small GeoData section. You can download GeoIP/GeoSite files there, `.dat` files for Xray, `.srs` files for Sing-Box
 
-```bash
-# find it in releases,base of your router Arch
-```
-**Visit [GitHub Releases](https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/latest) to download the correct package for your system.**
+Extra external DAT files can be used in shunt rules with `geofile:`, for example `geofile:geoiran` or `geofile:geoiran:ir` reads from `/usr/share/v2ray/geoiran.dat`. You can use several of them in one rule. For Sing-Box, ready-made rule-sets work directly in rules too: `rule-set:local:/usr/share/sing-box/geosite.srs` or a remote `https://` link ending in `.srs`. The `geoview` tool is only needed if you want the classic `geoip:` / `geosite:` categories converted for Sing-Box.
 
-Choose the package format based on your **router's OpenWrt package manager**:
+**Interface.** The node tables and the Node Subscribe page were redesigned, and there's a built-in modal overlay.
 
-### For OpenWrt with OPKG 
+**Removed.** The server side is gone completely, front-end and back-end. Same for the built-in self-update check — updates come from the releases here. The Clash subconverter, link sharing and per-subscription pages were also removed, and the old automatic geo-database pipeline of the original is replaced by the smaller GeoData section above.
 
-1. **Download the IPK package** from the releases page  
-   Look for `luci-app-passwall2_{VERSION}_all.ipk` in the Assets section.  
-   > **Note:** If you need localization (Chinese/Persian), download the corresponding language package as well (e.g., `luci-i18n-passwall2-zh-cn...` or `...-fa...`).
+## Performance
 
-2. **Upload to your router** (via SCP, LuCI upload, or wget):
-   ```bash
-   # Replace {VERSION} with the actual version (e.g., 26.2.5-1)
-   wget https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/download/{VERSION}/luci-app-passwall2_{VERSION}_all.ipk
-   ```
+Most of this is about not doing the same work over and over, which you feel on slower routers and setups with a lot of nodes.
 
-3. **Install:**
-   ```bash
-   opkg update
-   opkg install luci-app-passwall2_*.ipk
-   ```
-   
-   > If installation fails due to missing dependencies (e.g., `xray-core`), you need to add the PassWall packages feed to `/etc/opkg/customfeeds.conf`.
+The full node list used to be recalculated several times during a single page load, once for every protocol type. Now it's computed once and reused. Common checks like file existence or whether a package is installed used to spawn a shell process each time; now they're direct in-process calls. Config generation also spawned two extra subprocesses for every custom DNS entry — that's now a single in-memory text operation. Long chains of repeated comparisons for protocol labels became one lookup table, and binary version lookups are cached within a request instead of shelling out every time.
 
-### For OpenWrt with APK 
+The core API module (`api.lua`) ended up about 30% smaller too, 1,431 lines down to roughly 996, after the dead code paths were taken out.
 
-1. **Download the APK package** from the releases page  
-   Look for `luci-app-passwall2_{VERSION}_all.apk` in the Assets section.
-   > **Note:** If you need localization (Chinese/Persian), download the corresponding language package as well (e.g., `luci-i18n-passwall2-zh-cn...` or `...-fa...`).
+## Security
 
-2. **Upload to your router** (via SCP, LuCI upload, or wget):
-   ```bash
-   # Replace {VERSION} with the actual version (e.g., 26.2.5-1)
-   wget https://github.com/Openwrt-Passwall/openwrt-passwall2/releases/download/{VERSION}/luci-app-passwall2_{VERSION}_all.apk
-   ```
+A few real holes were fixed along the way:
 
-3. **Install:**
-   ```bash
-   apk add --allow-untrusted luci-app-passwall2_*.apk
-   ```
-   
-   > ⚠️ **Security Note:** `--allow-untrusted` bypasses package signature verification. 
+- Command injection in dozens of places across the firewall, subscription and config generation scripts. The worst one let a value from an untrusted source — a node's "remarks" field — break out and run arbitrary shell commands as root when firewall rules were generated. Values are now escaped at the source.
+- A path traversal in the log-viewing endpoints that could read files outside the log directory.
+- A stored XSS where log content was shown in the admin browser without escaping.
+- A helper that turned stored text into a Lua value by executing it. It now runs in a sandbox with no filesystem, network or shell access.
+- Filesystem checks that shelled out to the OS were replaced with direct system calls, which can't be injected into.
 
-> **How to check your package manager:** Run `opkg --version` or `apk --version` to see which one your router uses.
 
-### Restart LuCI
-```bash
-/etc/init.d/rpcd restart
-```
 
-### 🧩 Add PassWall2 APK repository (recommended)
-**Instead of installing .apk packages manually**, you can add the PassWall2 APK repository and signing key to enable installation and updates via apk.
+## ⬇️ Installation
 
-1. Add repository signing key
+### OpenWrt 25.12
 
-```bash
-wget -O passwall.pub https://sourceforge.net/projects/openwrt-passwall-build/files/apk.pub
-mv passwall.pub /etc/apk/keys/
-```
+The APK packages are signed. Install the public key once so `apk` can verify the package without `--allow-untrusted`:
 
-2. Add PassWall2 repositories
-
-```bash
-. /etc/openwrt_release
-
-release="${DISTRIB_RELEASE%.*}"
-arch="$DISTRIB_ARCH"
-
-wget -O /etc/apk/keys/passwall.pub \
-  https://sourceforge.net/projects/openwrt-passwall-build/files/apk.pub
-
-cat >> /etc/apk/repositories.d/customfeeds.list <<EOF
-https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-${release}/${arch}/passwall_packages/packages.adb
-https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-${release}/${arch}/passwall_luci/packages.adb
-https://sourceforge.net/projects/openwrt-passwall-build/files/releases/packages-${release}/${arch}/passwall2/packages.adb
+```sh
+cat > /etc/apk/keys/passwall2-lt.pem <<'EOF'
+-----BEGIN PUBLIC KEY-----
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwInn/UwVHBKHawoKWz9RcJI1OzYw
+0j+xUAVnEBPSORnVCVV8BI2ILroXFAWthwYlWuLaQjE16DSRiWUYl2KLEw==
+-----END PUBLIC KEY-----
 EOF
 ```
 
-3. Update package index
+Then install the package:
 
-```bash
-apk update
+```sh
+wget -O /tmp/luci-app-passwall2-lt-26.11-r10.apk https://github.com/fullband7/openwrt-passwall2-lt/releases/download/26.11-R10/luci-app-passwall2-lt-26.11-r10.apk
+apk add /tmp/luci-app-passwall2-lt-26.11-r10.apk
+rm /tmp/luci-app-passwall2-lt-26.11-r10.apk
+service rpcd restart
 ```
 
-4. Install optional dependency packages (depending on your configuration) and PassWall2 from repository
+### OpenWrt 24.10
 
-```bash
-apk add tcping geoview # add other dependencies
-
-apk add luci-app-passwall2
+```sh
+wget -O /tmp/luci-app-passwall2-lt_26.11-r10.ipk https://github.com/fullband7/openwrt-passwall2-lt/releases/download/26.11-R10/luci-app-passwall2-lt_26.11-r10.ipk
+opkg install /tmp/luci-app-passwall2-lt_26.11-r10.ipk
+rm /tmp/luci-app-passwall2-lt_26.11-r10.ipk
+service rpcd restart
 ```
 
+After installing or updating, refresh LuCI with **Ctrl + F5**.
 
-## 📋 System Requirements
+## License
 
-### OpenWrt Version
-- OpenWrt 21.02 or later
-- LuCI 17.01 or later
-
-### Hardware Requirements
-- **Minimum 256MB RAM**
-- Sufficient storage for packages (varies by protocol selection)
-
-### Core Dependencies
-The following packages should be resolved automatically by the package manager (if available in your feeds):
-
-- `coreutils`, `coreutils-base64`, `coreutils-nohup`
-- `curl`, `ip-full`, `libuci-lua`, `lua`, `luci-compat`, `luci-lib-jsonc`
-- `resolveip`, `tcping`, `unzip`
-- `geoview`, `v2ray-geoip`, `v2ray-geosite` (geo-routing data)
-
-> **Note:** Actual dependencies may vary based on selected features and your OpenWrt build. Ensure you have the necessary feeds configured.
-
-### Optional Protocol Packages
-Selected during installation based on your needs:
-- Xray
-- Sing-Box
-- Shadowsocks-Rust
-- ShadowsocksR
-- HAProxy
-
-## 🚀 Features
-
-### Multi-Protocol Support
-- **Xray** (HTTP, Socks, Shadowsocks, VMess, VLESS, Trojan, Hysteria2, WireGuard)
-- **Sing-Box** (HTTP, Socks, SSH, Shadowsocks, VMess, VLESS, Trojan, TUIC, Hysteria, Hysteria2, WireGuard, AnyTLS)
-- **Shadowsocks-Rust**
-- **ShadowsocksR** legacy support
-- **HAProxy** The Reliable, High Performance TCP/HTTP Load Balancer
-
-### Traffic Management
-- **Load Balancing**: Distribute traffic across multiple nodes
-- **Smart Routing**: Domain-based and geo-based routing rules
-- **DNS Control**: Advanced DNS filtering and DoH/DoT support
-- **Transparent Proxy**: Seamless network-wide proxy
-
-### Node Management
-- **Subscription Support**: Import nodes from subscription URLs
-- **Node Testing**: Built-in latency and connectivity testing
-- **Failover Support**: Automatic failover to backup nodes
-- **QR Code**: Generate and scan QR codes for node sharing
-
-### Access Control
-- **Per-Device Rules**: Configure proxy settings per device
-- **Domain/IP Filtering**: Whitelist/blacklist support
-- **Time-based Rules**: Schedule proxy usage
-
-## ⚙️ Configuration
-
-### Basic Setup
-
-1. **Access LuCI Interface:**
-   - Navigate to `Services` → `PassWall2`
-
-2. **Add Your First Node:**
-   - Go to `Node List` → `Add Node`
-   - Select protocol and fill in server details
-
-3. **Configure Basic Settings:**
-   - Select your default node
-   - Configure DNS settings
-   - Enable transparent proxy
-
-4. **Apply Configuration:**
-   - Click `Save & Apply`
-
-## 🌐 Language Support
-
-PassWall2 supports multiple languages:
-- 🇨🇳 Chinese (Simplified/Traditional)
-- 🇮🇷 Persian (فارسی)
-
-Language files are organized in `luci-app-passwall2/po/` subdirectories.
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-**Service Won't Start**
-```bash
-logread | grep passwall2
-```
-Check system logs, verify node configuration, and ensure required packages are installed.
-
-**DNS Issues**
-- Disable built-in DNS in browsers (Chrome: Settings → Privacy → Security → Disable "Use secure DNS")
-- Clear DNS cache after reboot: `ipconfig /flushdns` (Windows) or toggle airplane mode (mobile)
-
-**Connection Problems**
-- Test node connectivity
-- Check firewall rules
-- Verify transparent proxy settings
-
-### Debug Mode
-
-Enable debug logging in `Other Settings` and check:
-- Main log: `/tmp/log/passwall2.log`
-- Server log: `/tmp/log/passwall2_server.log`
-
-## 📄 License
-
-This project is licensed under the GNU General Public License v3.0 - see the [LICENSE](LICENSE) file for details.
-
-**Note**: This software is intended for legal use only. Users are responsible for complying with all applicable laws and regulations in their jurisdiction.
-
----
-
-## Stargazers over time
-[![Stargazers over time](https://starchart.cc/Openwrt-Passwall/openwrt-passwall2.svg?variant=adaptive)](https://starchart.cc/Openwrt-Passwall/openwrt-passwall2)
+GPL-3.0, same as the original PassWall2.
