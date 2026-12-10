@@ -37,38 +37,16 @@ A few real holes were fixed along the way:
 
 ## ⬇️ Installation
 
-### OpenWrt 25.12
-
-The APK packages are signed. Install the public key once so `apk` can verify the package without `--allow-untrusted`:
+Connect to your router over SSH and run :
 
 ```sh
-cat > /etc/apk/keys/passwall2-lt.pem <<'EOF'
------BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwInn/UwVHBKHawoKWz9RcJI1OzYw
-0j+xUAVnEBPSORnVCVV8BI2ILroXFAWthwYlWuLaQjE16DSRiWUYl2KLEw==
------END PUBLIC KEY-----
-EOF
+wget -qO /tmp/passwall2-lt-installer.sh https://raw.githubusercontent.com/fullband7/openwrt-passwall2-lt/custom/installer.sh && sh /tmp/passwall2-lt-installer.sh; rm -f /tmp/passwall2-lt-installer.sh
 ```
 
-Then install the package:
+The installer does everything for you :
 
-```sh
-wget -O /tmp/luci-app-passwall2-lt-26.12-r10.apk https://github.com/fullband7/openwrt-passwall2-lt/releases/download/26.12-R10/luci-app-passwall2-lt-26.12-r10.apk
-apk add /tmp/luci-app-passwall2-lt-26.12-r10.apk
-rm /tmp/luci-app-passwall2-lt-26.12-r10.apk
-service rpcd restart
-```
-
-### OpenWrt 24.10
-
-```sh
-wget -O /tmp/luci-app-passwall2-lt_26.12-r10_all.ipk https://github.com/fullband7/openwrt-passwall2-lt/releases/download/26.12-R10/luci-app-passwall2-lt_26.12-r10_all.ipk
-opkg install /tmp/luci-app-passwall2-lt_26.12-r10_all.ipk
-rm /tmp/luci-app-passwall2-lt_26.12-r10_all.ipk
-service rpcd restart
-```
-
-After installing or updating, refresh LuCI with **Ctrl + F5**.
+- Detects your OpenWrt version and picks the right package (`.apk` or `.ipk`)
+- Downloads and installs the latest release
 
 ## License
 
