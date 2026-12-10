@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-passwall2-lt
-PKG_VERSION:=26.12
+PKG_VERSION:=26.13
 PKG_RELEASE:=10
 
 PKG_MAINTAINER:=PassWall 2

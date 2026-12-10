@@ -38,6 +38,13 @@ local function get_domain_excluded()
 	return hosts
 end
 
+local function set_dialer_proxy(outbound, dialer_tag)
+	if not outbound or not dialer_tag then return end
+	outbound.streamSettings = outbound.streamSettings or {}
+	outbound.streamSettings.sockopt = outbound.streamSettings.sockopt or {}
+	outbound.streamSettings.sockopt.dialerProxy = dialer_tag
+end
+
 function gen_outbound(flag, node, tag, proxy_table)
 	local result = nil
 	if node then
@@ -47,6 +54,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 		end
 
 		local proxy_tag = nil
+		local dialer_tag = nil
 		local fragment = nil
 		local noise = nil
 		if proxy_table ~= nil and type(proxy_table) == "table" then
@@ -91,10 +99,7 @@ function gen_outbound(flag, node, tag, proxy_table)
 				proxy_tag = "socks <- " .. node_id
 			end
 		elseif proxy_tag then
-			node.proxySettings = {
-				tag = proxy_tag,
-				transportLayer = true
-			}
+			dialer_tag = proxy_tag
 		end
 
 		if node.tls and node.tls == "1" then
@@ -130,19 +135,18 @@ function gen_outbound(flag, node, tag, proxy_table)
 			_flag = flag,
 			_flag_proxy_tag = proxy_tag,
 			tag = tag,
-			proxySettings = node.proxySettings or nil,
 			protocol = node.protocol,
 			mux = {
 				enabled = (node.mux == "1") and true or false,
 				concurrency = (node.mux == "1" and ((node.mux_concurrency) and tonumber(node.mux_concurrency) or -1)) or nil,
 				xudpConcurrency = (node.mux == "1" and ((node.xudp_concurrency) and tonumber(node.xudp_concurrency) or 8)) or nil
 			} or nil,
-			streamSettings = (node.streamSettings or node.protocol == "vmess" or node.protocol == "vless" or node.protocol == "socks" or node.protocol == "shadowsocks" or node.protocol == "trojan" or node.protocol == "hysteria") and {
+			streamSettings = (node.streamSettings or dialer_tag or node.protocol == "vmess" or node.protocol == "vless" or node.protocol == "socks" or node.protocol == "shadowsocks" or node.protocol == "trojan" or node.protocol == "hysteria") and {
 				sockopt = {
 					mark = 255,
 					tcpFastOpen = (node.tcp_fast_open == "1") and true or nil,
 					tcpMptcp = (node.tcpMptcp == "1") and true or nil,
-					dialerProxy = (fragment or noise) and "dialerproxy" or nil
+					dialerProxy = dialer_tag or ((fragment or noise) and "dialerproxy" or nil)
 				},
 				network = node.transport,
 				security = node.stream_security,
@@ -633,10 +637,7 @@ function gen_config(var)
 					if preproxy_outbound then
 						preproxy_outbound.tag = preproxy_node[".name"] .. ":" .. preproxy_node.remarks
 						outbound.tag = preproxy_outbound.tag .. " -> " .. outbound.tag
-						outbound.proxySettings = {
-							tag = preproxy_outbound.tag,
-							transportLayer = true
-						}
+						set_dialer_proxy(outbound, preproxy_outbound.tag)
 						last_insert_outbound = preproxy_outbound
 						default_outTag = outbound.tag
 					end
@@ -655,10 +656,7 @@ function gen_config(var)
 						to_outbound.tag = outbound.tag .. " -> " .. to_outbound.tag
 					end
 
-					to_outbound.proxySettings = {
-						tag = outbound.tag,
-						transportLayer = true
-					}
+					set_dialer_proxy(to_outbound, outbound.tag)
 					table.insert(outbounds_table, to_outbound)
 					default_outTag = to_outbound.tag
 				end
@@ -1181,8 +1179,10 @@ function gen_config(var)
 						65
 					}
 				},
-				proxySettings = {
-					tag = "direct"
+				streamSettings = {
+					sockopt = {
+						dialerProxy = "direct"
+					}
 				}
 			}
 			local remote_type_dns = {
@@ -1197,7 +1197,7 @@ function gen_config(var)
 			table.insert(outbounds, {
 				tag = "dns-out",
 				protocol = "dns",
-				proxySettings = type_dns.proxySettings,
+				streamSettings = type_dns.streamSettings,
 				settings = type_dns.settings
 			})
 			table.insert(routing.rules, 1, {
