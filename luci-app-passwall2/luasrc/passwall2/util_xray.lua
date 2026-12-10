@@ -130,7 +130,6 @@ function gen_outbound(flag, node, tag, proxy_table)
 			_flag = flag,
 			_flag_proxy_tag = proxy_tag,
 			tag = tag,
-			proxySettings = node.proxySettings or nil,
 			protocol = node.protocol,
 			mux = {
 				enabled = (node.mux == "1") and true or false,
@@ -350,6 +349,12 @@ function gen_outbound(flag, node, tag, proxy_table)
 			if result.streamSettings.tlsSettings then
 				result.streamSettings.tlsSettings.alpn = alpn
 			end
+		end
+
+		if node.proxySettings and node.proxySettings.tag then
+			result.streamSettings = result.streamSettings or {}
+			result.streamSettings.sockopt = result.streamSettings.sockopt or {}
+			result.streamSettings.sockopt.dialerProxy = node.proxySettings.tag
 		end
 
 	end
@@ -633,10 +638,9 @@ function gen_config(var)
 					if preproxy_outbound then
 						preproxy_outbound.tag = preproxy_node[".name"] .. ":" .. preproxy_node.remarks
 						outbound.tag = preproxy_outbound.tag .. " -> " .. outbound.tag
-						outbound.proxySettings = {
-							tag = preproxy_outbound.tag,
-							transportLayer = true
-						}
+						outbound.streamSettings = outbound.streamSettings or {}
+						outbound.streamSettings.sockopt = outbound.streamSettings.sockopt or {}
+						outbound.streamSettings.sockopt.dialerProxy = preproxy_outbound.tag
 						last_insert_outbound = preproxy_outbound
 						default_outTag = outbound.tag
 					end
@@ -655,10 +659,9 @@ function gen_config(var)
 						to_outbound.tag = outbound.tag .. " -> " .. to_outbound.tag
 					end
 
-					to_outbound.proxySettings = {
-						tag = outbound.tag,
-						transportLayer = true
-					}
+					to_outbound.streamSettings = to_outbound.streamSettings or {}
+					to_outbound.streamSettings.sockopt = to_outbound.streamSettings.sockopt or {}
+					to_outbound.streamSettings.sockopt.dialerProxy = outbound.tag
 					table.insert(outbounds_table, to_outbound)
 					default_outTag = to_outbound.tag
 				end
@@ -1181,8 +1184,10 @@ function gen_config(var)
 						65
 					}
 				},
-				proxySettings = {
-					tag = "direct"
+				streamSettings = {
+					sockopt = {
+						dialerProxy = "direct"
+					}
 				}
 			}
 			local remote_type_dns = {
@@ -1197,7 +1202,7 @@ function gen_config(var)
 			table.insert(outbounds, {
 				tag = "dns-out",
 				protocol = "dns",
-				proxySettings = type_dns.proxySettings,
+				streamSettings = type_dns.streamSettings,
 				settings = type_dns.settings
 			})
 			table.insert(routing.rules, 1, {
