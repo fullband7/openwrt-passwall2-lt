@@ -9,7 +9,8 @@ PKG_LICENSE:=GPL-3.0-only
 
 LUCI_TITLE:=LuCI support for PassWall 2
 LUCI_DESCRIPTION:=PassWall 2 is a proxy and traffic routing manager for the LuCI web interface.
-LUCI_DEPENDS:=+libc +coreutils +coreutils-nohup +curl +ip-full +libuci-lua +lua +luci-compat +luci-lib-jsonc +resolveip +tcping
+PKG_PROVIDES:=luci-app-passwall2
+LUCI_DEPENDS:=@!PACKAGE_luci-app-passwall2 +libc +coreutils +coreutils-nohup +curl +ip-full +libuci-lua +lua +luci-compat +luci-lib-jsonc +resolveip +tcping
 
 CONFIG_LUCI_CSSTIDY:=
 
@@ -61,5 +62,7 @@ exit 0
 endef
 
 include $(TOPDIR)/feeds/luci/luci.mk
+
+CONFLICTS:=luci-app-passwall2
 
 # call BuildPackage - OpenWrt buildroot signature
