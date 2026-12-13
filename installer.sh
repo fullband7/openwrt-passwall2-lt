@@ -12,11 +12,17 @@ say() {
 }
 
 fail() {
-	say "1;31" "Error: $1"
+	say "1;31" "Error : $1"
 	exit 1
 }
 
 [ "$(id -u)" = "0" ] || fail "This installer must be run as root."
+
+if command -v apk >/dev/null 2>&1; then
+	apk info 2>/dev/null | grep -qx 'luci-app-passwall2' && fail "PassWall2 is already installed."
+elif command -v opkg >/dev/null 2>&1; then
+	opkg list-installed luci-app-passwall2 2>/dev/null | grep -q '^luci-app-passwall2 -' && fail "PassWall2 is already installed. Please remove the original PassWall2 first, then run this installer again."
+fi
 
 TMP_DIR=$(mktemp -d /tmp/passwall2-lt-install.XXXXXX) || fail "Cannot create a temporary directory."
 trap 'rm -rf "$TMP_DIR"' EXIT
