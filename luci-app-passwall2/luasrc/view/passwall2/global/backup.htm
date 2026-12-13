@@ -71,18 +71,31 @@ local api = require "luci.passwall2.api"
 	}
 
 	.up-modal {
+		--pw-text: light-dark(#131313, #eef4ff);
+		--pw-panel-bg: light-dark(#f4f4f4, #1a232b);
+		--pw-border: light-dark(rgba(15, 23, 42, .18), rgba(255, 255, 255, .14));
+		--pw-panel-shadow: light-dark(rgba(15, 23, 42, .22), rgba(0, 0, 0, .3));
 		position: fixed;
 		left: 50%;
 		top: 50%;
 		transform: translate(-50%, -50%);
-		background: #1a232b;
+		color: var(--pw-text);
+		background: var(--pw-panel-bg);
 		padding: 20px;
 		border: 1px solid var(--pw-border);
 		border-radius: 12px;
-		box-shadow: 0 20px 35px #0000004d;
-		z-index: 1000;
+		box-shadow: 0 20px 35px var(--pw-panel-shadow);
+		z-index: 100000;
 		width: 90%;
 		max-width: 400px;
+		max-height: 85vh;
+		overflow-y: auto;
+		box-sizing: border-box;
+	}
+
+	.up-modal h3 {
+		margin-top: 0;
+		font-weight: 600;
 	}
 
 	.up-modal-content {
@@ -93,6 +106,11 @@ local api = require "luci.passwall2.api"
 		flex-direction: column;
 		justify-content: center;
 		align-items: center;
+	}
+
+	.up-modal .cbi-input-file {
+		max-width: 100%;
+		color: var(--pw-text);
 	}
 
 	.up-button-container {
@@ -114,19 +132,8 @@ local api = require "luci.passwall2.api"
 </style>
 
 <script>
-	function getBg(el) {
-		if (!el) return null;
-		const style = getComputedStyle(el);
-		const bgImage = style.backgroundImage;
-		const bgColor = style.backgroundColor;
-		return (bgImage !== 'none' || !/rgba\([^,]+,[^,]+,[^,]+,\s*0\)/.test(bgColor) && bgColor !== 'transparent')
-			? style.background
-			: null;
-	};
-
 	function show_upload_win(btn) {
 		const uploadDiv = document.getElementById("upload-modal");
-		uploadDiv.style.background = getBg(document.querySelector('.cbi-section')) || getBg(document.body) || '';
 		uploadDiv.style.display = "block";
 		document.getElementById("ulfile").focus();
 	}

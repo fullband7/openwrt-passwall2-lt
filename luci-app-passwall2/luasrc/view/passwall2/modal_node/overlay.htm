@@ -20,16 +20,6 @@
 </div>
 
 <script type="text/javascript">
-	function pwGetBg(el) {
-		if (!el) return null;
-		var style = getComputedStyle(el);
-		var bgImage = style.backgroundImage;
-		var bgColor = style.backgroundColor;
-		return (bgImage !== 'none' || (!/rgba\([^,]+,[^,]+,[^,]+,\s*0\)/.test(bgColor) && bgColor !== 'transparent'))
-			? style.background
-			: null;
-	}
-
 	var pwModalState = {
 		scrollX: 0,
 		scrollY: 0,
@@ -71,11 +61,6 @@
 
 		document.body.appendChild(mask);
 		document.body.appendChild(el);
-
-		el.style.background =
-			pwGetBg(document.querySelector('.cbi-section')) ||
-			pwGetBg(document.body) ||
-			'';
 
 		mask.style.display = 'block';
 		el.style.display = 'block';

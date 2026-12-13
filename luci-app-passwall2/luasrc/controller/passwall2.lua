@@ -230,7 +230,26 @@ end
 
 function index_status()
 	local e = {}
-	e["global_status"] = luci.sys.call("/bin/busybox top -bn1 | grep -v 'grep' | grep '/tmp/etc/passwall2/bin/' | grep 'default' | grep 'global' >/dev/null") == 0
+	local core_type = nil
+	local output = luci.sys.exec("/bin/busybox top -bn1") or ""
+	for line in output:gmatch("[^\n]+") do
+		if line:find("/tmp/etc/passwall2/bin/", 1, true) and line:find("default", 1, true) and line:find("global", 1, true) then
+			e["global_status"] = true
+			if line:find("/bin/sing-box", 1, true) then
+				core_type = "sing-box"
+			elseif line:find("/bin/xray", 1, true) then
+				core_type = "xray"
+			end
+			break
+		end
+	end
+	e["global_status"] = e["global_status"] or false
+	if not core_type then
+		local node_id = uci:get(appname, "@global[0]", "node")
+		local node_type = node_id and uci:get(appname, node_id, "type") or nil
+		core_type = (node_type and node_type:lower() == "sing-box") and "sing-box" or "xray"
+	end
+	e["core_type"] = core_type
 	http_write_json(e)
 end
 

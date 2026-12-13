@@ -1,5 +1,9 @@
 <%
 local api = require "luci.passwall2.api"
+local node_id = api.uci:get(api.appname, "@global[0]", "node")
+local node_type = node_id and api.uci:get(api.appname, node_id, "type") or nil
+local core_type = (node_type and node_type:lower() == "sing-box") and "sing-box" or "xray"
+local core_label = core_type == "sing-box" and "Sing-Box" or "Xray"
 -%>
 
 <style>
@@ -10,7 +14,7 @@ local api = require "luci.passwall2.api"
 .pure-u-1-4{width:25%}
 .pure-u-1-3{width:33.3333%}
 .pure-u-2-3{width:66.6667%}
-.block{margin:.5rem;padding:0;font-weight:400;font-style:normal;line-height:1;font-family:inherit;min-width:inherit;overflow-x:auto;overflow-y:hidden;border:1px solid #0000000d;border-radius:.375rem;box-shadow:0 0 2rem 0 #8898aa26}
+.block{margin:.5rem;padding:0;font-weight:400;font-style:normal;line-height:1;font-family:inherit;min-width:inherit;overflow-x:auto;overflow-y:hidden;border:1px solid #0000000d;border-radius:4px;box-shadow:0 0 2rem 0 #8898aa26}
 .img-con{margin:1rem}
 .green{font-size:.9rem;color:#2dce89}
 .red{font-size:.9rem;color:#fb6340}
@@ -26,29 +30,32 @@ local api = require "luci.passwall2.api"
 @media screen and (max-width: 480px) {
 .block img{width:36px}
 }
-.honor{width:100%;height:100px;border:1px solid #0000000d;box-shadow:0 0 2rem 0 #8898aa26;background-color:#222;margin-bottom:5px;border-radius:2px;overflow:hidden}
-.honor ul{float:left;margin-top:18px;height:50px}
-.honor li{list-style:none;font-size:1.2rem;line-height:1;color:#cccccc}
-.honor li:first-child{margin-bottom:10px;font-size:2rem;font-weight:700;color: light-dark(#2e2e2eef, #cccccc)}
-.honor li:nth-child(2){display:inline-block;padding:5px;border-radius:5px;}
+.pw-core-icon{position:relative;width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:transparent!important;border:0;box-shadow:none}
+.pw-core-icon svg{width:48px;height:48px;background:transparent!important;filter:grayscale(1);opacity:.45;transition:filter .3s ease,opacity .3s ease}
+.pw-core-icon[data-core="xray"] .pw-core-sing,.pw-core-icon[data-core="sing-box"] .pw-core-xray{display:none}
+.pw-core-icon.is-active svg{filter:none;opacity:1}
+.pw-core-icon::before{content:none!important}
+.pw-core-icon::after{content:attr(data-core-name);position:fixed;left:var(--pw-tip-x,0);top:var(--pw-tip-y,0);z-index:100000;display:none;padding:3px 8px;border-radius:2px;background:light-dark(#131313,#eef4ff);color:light-dark(#fff,#131313);font-size:12px;line-height:1.4;white-space:nowrap;pointer-events:none;animation:none!important;transition:none!important}
+.pw-core-icon:hover::after{display:block}
+@media screen and (max-width: 480px) {
+.pw-core-icon{width:36px;height:36px}
+.pw-core-icon svg{width:36px;height:36px}
+}
 </style>
 <fieldset id="_passwall2_status_fieldset" class="cbi-section">
-<div class="honor">
-<ul>
-<li>PassWall 2</li>
-<li>ver 26.13-LT</li>
-</ul>
-</div>
 	<div class="pure-g status">
 		<div class="pure-u-1-4">
 			<div class="block pure-g">
 				<div class="pure-u-1-3">
 					<div class="img-con">
-						<img src="data:image/png;base64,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">
+						<div id="_core_icon" class="pw-core-icon" data-core="<%=core_type%>" role="img" aria-label="<%=core_label%>" data-core-name="<%=core_label%>">
+							<svg class="pw-core-xray" viewBox="0 0 1000 1000" aria-hidden="true" focusable="false"><path fill="#157efb" d="M530 530h370L650 650 530 1000zM470 530v370L350 650 0 530zM530 470V100l120 250 350 120zM470 470H100l250-120L470 0z"/></svg>
+							<svg class="pw-core-sing" viewBox="692 855 1027 1109" aria-hidden="true" focusable="false"><path fill="#37474f" d="M692 1191v385c0 64 39 75 39 75l417 281c65 43 47-51 47-51V1529z"/><path fill="#455a64" d="M1698 1191v385c0 64-40 75-40 75l-351 237-65 44c-65 43-47-51-47-51V1529z"/><path fill="#546e7a" d="M1242 868c-29-17-72-17-97 0L714 1163c-29 18-29 50 0 68l431 299c28 17 72 17 97 0l434-302c29-18 29-50 0-69zM1195 1949c-22 0-36-14-36-31V1531c0-17 14-31 36-31s36 14 36 31v383c0 21-14 35-36 35z"/><path fill="#99aab5" d="M1554 1436c0 36 4 50-36 75l-90 58c-39 25-54 4-54-29v-93c0-7 0-11-10-18-94-65-452-313-517-360l165-115c47 29 388 255 528 352 7 4 10 11 10 15v115z"/><path fill="#ccd6dd" d="M1543 1310c-143-97-484-323-527-352l-65 40-104 71c65 47 424 292 517 356 7 4 7 7 7 11l176-122c0 0 0-4-4-4zM1555 1435V1324c0-7-4-11-11-14-144-97-485-323-528-352l-76 50c122 83 449 298 536 359 11 7 11 14 11 18v151l36-25c35-25 32-43 32-76z"/><path fill="#e1e8ed" d="M1543 1310c-143-97-485-323-528-352l-75 50c122 83 448 298 535 359 0 0 4 4 4 4l75-54c-7-3-11-7-11-7z"/></svg>
+						</div>
 					</div>
 				</div>
 				<div class="pure-u-2-3">
-					<h4 id="status_node">Core<br /><span id="_node_status" class="red"><%:Disabled%></span></h4>
+					<h4 id="status_node">Core<br /><span id="_core_status" class="red"><%:Disabled%></span></h4>
 				</div>
 			</div>
 		</div>
@@ -101,7 +108,25 @@ local api = require "luci.passwall2.api"
 			var statusUrl = <%=api.json_script(api.url("index_status"))%>;
 			var connectUrl = <%=api.json_script(api.url("connect_status"))%>;
 			var root = document.getElementById('_passwall2_status_fieldset');
-			var coreText = document.getElementById('_node_status');
+			var coreCard = document.getElementById('_core_status');
+			var coreIcon = document.getElementById('_core_icon');
+
+			function update_core_icon(on, core) {
+				if (!coreIcon) return;
+				var sing = core === 'sing-box';
+				var label = sing ? 'Sing-Box' : 'Xray';
+				coreIcon.setAttribute('data-core', sing ? 'sing-box' : 'xray');
+				coreIcon.classList.toggle('is-active', !!on);
+				coreIcon.setAttribute('data-core-name', label);
+				coreIcon.setAttribute('aria-label', label);
+			}
+
+			if (coreIcon) {
+				coreIcon.addEventListener('mousemove', function (e) {
+					coreIcon.style.setProperty('--pw-tip-x', (e.clientX + 12) + 'px');
+					coreIcon.style.setProperty('--pw-tip-y', (e.clientY + 16) + 'px');
+				});
+			}
 
 			['contextmenu', 'dragstart'].forEach(function (ev) {
 				root.addEventListener(ev, function (e) {
@@ -112,8 +137,8 @@ local api = require "luci.passwall2.api"
 			XHR.poll(5, statusUrl, null, function (x, data) {
 				if (!data) return;
 				var on = !!data.global_status;
-				coreText.className = on ? 'green' : 'red';
-				coreText.textContent = on ? L.active : L.disabled;
+				if (coreCard) { coreCard.className = on ? 'green' : 'red'; coreCard.textContent = on ? L.active : L.disabled; }
+				update_core_icon(on, data.core_type);
 			});
 
 			function check_connect(box) {
