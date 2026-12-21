@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-passwall2-lt
-PKG_VERSION:=26.14
+PKG_VERSION:=26.15
 PKG_RELEASE:=10
 
 PKG_MAINTAINER:=PassWall 2
@@ -10,7 +10,7 @@ PKG_LICENSE:=GPL-3.0-only
 LUCI_TITLE:=LuCI support for PassWall 2
 LUCI_DESCRIPTION:=PassWall 2 is a proxy and traffic routing manager for the LuCI web interface.
 PKG_PROVIDES:=luci-app-passwall2
-LUCI_DEPENDS:=@!PACKAGE_luci-app-passwall2 +libc +coreutils +coreutils-nohup +curl +ip-full +libuci-lua +lua +luci-compat +luci-lib-jsonc +resolveip +tcping
+LUCI_DEPENDS:=@!PACKAGE_luci-app-passwall2 +libc +coreutils +coreutils-nohup +curl +ip-full +libuci-lua +lua +luci-compat +luci-lib-jsonc +resolveip
 
 CONFIG_LUCI_CSSTIDY:=
 

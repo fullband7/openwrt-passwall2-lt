@@ -41,6 +41,50 @@ local function sanitize_remark(s)
 	return s
 end
 
+local MAX_EXTRA_BYTES = 32768
+
+local blocked_extra_keys = {
+	sockopt = true,
+	masterkeylog = true,
+	certificatefile = true,
+	keyfile = true,
+}
+
+local function clean_extra(t)
+	for k, v in pairs(t) do
+		if blocked_extra_keys[tostring(k):lower()] then
+			t[k] = nil
+		elseif type(v) == "table" then
+			clean_extra(v)
+			if next(v) == nil then t[k] = nil end
+		end
+	end
+end
+
+local function apply_xhttp_extra(fields, raw)
+	if not raw or raw == "" then return true end
+	if #raw > MAX_EXTRA_BYTES then return false end
+	if not raw:match("^%s*{") then raw = api.base64Decode(raw) end
+	local data = jsonc.parse(raw)
+	if type(data) ~= "table" then return false end
+	local extra = data.extra or data
+	if type(extra) ~= "table" then return false end
+	clean_extra(extra)
+	local download = extra.downloadSettings
+	if download ~= nil then
+		if type(download) ~= "table" then return false end
+		if download.address ~= nil then
+			if not api.is_valid_host(download.address) then return false end
+			fields.download_address = download.address:gsub("^%[", ""):gsub("%]$", "")
+		end
+	end
+	if next(extra) ~= nil then
+		fields.use_xhttp_extra = "1"
+		fields.xhttp_extra = api.base64Encode(jsonc.stringify(extra, true))
+	end
+	return true
+end
+
 local transport_map = {
 	tcp = "raw", raw = "raw",
 	kcp = "mkcp", mkcp = "mkcp",
@@ -158,10 +202,13 @@ local function parse_vless_or_trojan(link, scheme)
 		fields.httpupgrade_host = (q.host and q.host ~= "") and q.host or host
 		fields.httpupgrade_path = (q.path and q.path ~= "") and q.path or "/"
 	elseif net == "xhttp" or net == "splithttp" then
-		fields.xhttp_host = (q.host and q.host ~= "") and q.host or host
+		fields.xhttp_host = q.host
 		fields.xhttp_path = (q.path and q.path ~= "") and q.path or "/"
 		if q.mode and q.mode ~= "" then
 			fields.xhttp_mode = q.mode
+		end
+		if not apply_xhttp_extra(fields, q.extra) then
+			return nil, nil, "invalid xhttp extra"
 		end
 	end
 

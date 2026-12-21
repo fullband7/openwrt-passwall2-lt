@@ -250,6 +250,13 @@ function is_ip(val)
 	return datatypes.ipaddr(str) or false
 end
 
+function is_valid_host(val)
+	if type(val) ~= "string" or #val > 255 then return false end
+	local host = val:match("^%[(.*)%]$") or val
+	if not host:match("^[%w%.%-_:]+$") then return false end
+	return (datatypes.hostname(host) or datatypes.ipaddr(host)) and true or false
+end
+
 function is_ipv6(val)
 	local str = val:match("%[(.-)%]") or val
 	return datatypes.ip6addr(str) or false

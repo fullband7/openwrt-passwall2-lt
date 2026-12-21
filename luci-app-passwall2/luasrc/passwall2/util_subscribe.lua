@@ -23,8 +23,8 @@ end
 
 local function sanitize_field(v)
 	v = tostring(v):gsub("[%z\r\n]", "")
-	if #v > 512 then
-		v = v:sub(1, 512)
+	if #v > 65536 then
+		v = v:sub(1, 65536)
 	end
 	return v
 end

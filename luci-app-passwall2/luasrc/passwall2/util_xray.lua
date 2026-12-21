@@ -1472,6 +1472,16 @@ function gen_config(var)
 		end
 
 		for index, value in ipairs(config.outbounds) do
+			local stream = value.streamSettings
+			local extra = stream and stream.xhttpSettings and stream.xhttpSettings.extra
+			local download = extra and extra.downloadSettings
+			if type(download) == "table" then
+				download.sockopt = type(download.sockopt) == "table" and download.sockopt or {}
+				download.sockopt.mark = 255
+				if stream.sockopt and stream.sockopt.dialerProxy then
+					download.sockopt.dialerProxy = stream.sockopt.dialerProxy
+				end
+			end
 			local s = value.settings
 			if not value["_flag_proxy_tag"] and value["_id"] and s and
 			((s.vnext and s.vnext[1] and s.vnext[1].address and s.vnext[1].port) or
