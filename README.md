@@ -47,7 +47,3 @@ The installer does everything for you :
 
 - Detects your OpenWrt version and picks the right package (`.apk` or `.ipk`)
 - Downloads and installs the latest release
-
-## License
-
-GPL-3.0, same as the original PassWall2.
