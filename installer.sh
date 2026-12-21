@@ -3,8 +3,8 @@
 REPO_API="https://api.github.com/repos/fullband7/openwrt-passwall2-lt/releases/latest"
 URL_PREFIX="https://github.com/fullband7/openwrt-passwall2-lt/releases/download/"
 KEY_APK='-----BEGIN PUBLIC KEY-----
-MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwInn/UwVHBKHawoKWz9RcJI1OzYw
-0j+xUAVnEBPSORnVCVV8BI2ILroXFAWthwYlWuLaQjE16DSRiWUYl2KLEw==
+MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEeHXxvac8zPb1+3t0QLW+D8DwDxyF
+7LoIkalTH1gRDyr8THke8pEOPNcV+pCB14IFhwl6r4f6hklFc8AMcJAQYw==
 -----END PUBLIC KEY-----'
 
 say() {
