@@ -25,12 +25,14 @@ body.modal-open .pw-modal{pointer-events:auto}
 .pw-modal-input{width:90%;box-sizing:border-box;padding:6px 8px;font-family:monospace;border:1px solid #ccc;border-radius:5px}
 .pw-modal-buttons{display:flex;justify-content:center;gap:100px;width:100%;max-width:300px;margin-top:10px}
 .pw-modal-message{font-size:16px;font-weight:600;line-height:1.6;margin:6px 0 4px}
-.pw-row-header .pw-ping-group{margin-right:15rem}
+.pw-row-header .pw-ping-group{margin-right:17.5rem}
 .pw-modal-status{font-size:14px;margin-top:10px;text-align:center;width:100%;min-height:18px;display:none}
 .pw-modal-status.pw-status-loading{display:block;opacity:.8;font-weight:600}
 .pw-modal-status.pw-status-error{color:#d2282d;display:block;font-weight:600}
 .pw-modal-status.pw-status-ok{color:#2dbf6b;display:block;font-weight:600}
 @media screen and (max-width:1152px){.pw-row-header{display:none!important}
+}
+@media screen and (max-width:700px){.pw-node-row.cbi-rowstyle-2,.pw-proxy-row.cbi-rowstyle-2,.pw-rule-row.cbi-rowstyle-2,.pw-sub-row.cbi-rowstyle-2 {background: var(--pw-row-bg)}
 }
 .pw-empty-row {display: flex;align-items: center;justify-content: center;padding: 22px 12px;border: 1px solid var(--pw-border);background: var(--pw-header-bg);border-radius: var(--pw-radius);opacity: 0.65;font-size: 1.1em;text-align: center}
 
