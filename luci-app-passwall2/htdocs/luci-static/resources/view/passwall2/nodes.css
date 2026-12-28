@@ -35,5 +35,6 @@ body.modal-open .pw-modal{pointer-events:auto}
 @media screen and (max-width:700px){.pw-node-row.cbi-rowstyle-2,.pw-proxy-row.cbi-rowstyle-2,.pw-rule-row.cbi-rowstyle-2,.pw-sub-row.cbi-rowstyle-2 {background: var(--pw-row-bg)}
 }
 .pw-empty-row {display: flex;align-items: center;justify-content: center;padding: 22px 12px;border: 1px solid var(--pw-border);background: var(--pw-header-bg);border-radius: var(--pw-radius);opacity: 0.65;font-size: 1.1em;text-align: center}
-
-
+html:has(link[href*="/luci-static/foxhound/"]) body[data-page^="admin-services-passwall2"] fieldset{min-width:0}
+@media screen and (max-width:1152px){html:has(link[href*="/luci-static/foxhound/"]) .pw-node-row.pw-row-header{display:none!important}}
+@media screen and (min-width:1047px) and (max-width:1152px){html:has(link[href*="/luci-static/foxhound/"]) #cbi-passwall2-acl .pw-acl-row{grid-template-columns:40px minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) 140px}}
